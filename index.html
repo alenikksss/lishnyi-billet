@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Лишний билет</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплый, «вы — гость, а не проситель»; коротко и по делу
+   IDEA: всё — билет: карточки с перфорацией, корешок с датой, контрамарка
+   PICTURE: красный билет, летящий от того, кто отдаёт, к тому, кто получает
+   COLOUR+TYPE: бумага #EDEFF3, чернила #14182B, занавес #CF3A22, рампа #F2B33D; Onest 800 / 400
+   LAYOUT: мобильная колонка до 560px, нижние вкладки, листы-шторки для деталей */
+:root{--paper:#EDEFF3;--card:#fff;--ink:#14182B;--gr:#555B70;--line:#D9DCE4;--chip:#E2E5EC;
+--red:#CF3A22;--red-t:#B8321C;--red-soft:#FBE6E1;--amber:#F2B33D;--navy:#14182B;--ok:#2E7D5B;
+--sh:0 1px 0 rgba(20,24,43,.04),0 10px 24px -16px rgba(20,24,43,.45);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#0E1120;--card:#1A1E33;--ink:#EEF0F6;--gr:#A2A8BD;--line:#2B3050;--chip:#252A44;--red-t:#F27A62;--red-soft:#3A201F;--navy:#232845;--ok:#6CCB9C;--sh:0 10px 24px -14px rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme=dark]{--paper:#0E1120;--card:#1A1E33;--ink:#EEF0F6;--gr:#A2A8BD;--line:#2B3050;--chip:#252A44;--red-t:#F27A62;--red-soft:#3A201F;--navy:#232845;--ok:#6CCB9C;--sh:0 10px 24px -14px rgba(0,0,0,.7);color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:16px/1.5 Onest,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+#app{max-width:560px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3,h4{font-weight:800;letter-spacing:-.015em;line-height:1.1;margin:0}
+em{font-style:normal;color:var(--red-t)}
+.top{display:flex;align-items:center;gap:10px;padding:14px 0 10px;min-height:60px}
+.ttl{font-size:22px;flex:1}
+.logo{display:flex;align-items:center;gap:8px;flex:1;font-weight:800;font-size:17px}
+.logo svg{width:30px;height:22px}
+.ib{width:44px;height:44px;border-radius:14px;border:0;background:var(--card);display:grid;place-items:center;box-shadow:var(--sh);flex:none}
+.ib svg{width:22px;height:22px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;border:0;background:var(--chip);font-weight:500;font-size:15px;white-space:nowrap}
+.chip svg{width:16px;height:16px}
+.chip.on{background:var(--ink);color:var(--paper)}
+.city{background:var(--card);box-shadow:var(--sh)}
+.hero{display:grid;grid-template-columns:1fr 104px;gap:8px;align-items:center;padding:6px 0 18px}
+.hero h2{font-size:clamp(28px,8vw,36px);text-wrap:balance}
+.hi{margin:0 0 6px;color:var(--gr);font-weight:500}
+.lead{margin:10px 0 0;color:var(--gr);grid-column:1/-1}
+.hero svg{width:104px;height:104px;animation:fly 5s ease-in-out infinite}
+@keyframes fly{50%{transform:translateY(-6px) rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.hero svg{animation:none}}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.act{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:150px;padding:16px;border-radius:22px;border:0;text-align:left;color:#fff;box-shadow:var(--sh);position:relative;overflow:hidden}
+.act.red{background:var(--red)}.act.ink{background:var(--navy)}
+.act .k{font-weight:800;font-size:14px;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:99px}
+.act b{font-size:21px;line-height:1.1;margin-top:auto}
+.act small{opacity:.82;font-size:13px;line-height:1.3}
+.act:active,.tk:active,.btn:active{transform:scale(.98)}
+.going{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px 16px;border:0;border-radius:18px;background:var(--amber);color:#14182B;text-align:left;box-shadow:var(--sh)}
+.going b{display:block;font-weight:800}.going span{font-size:14px}
+.going i{margin-left:auto;font-style:normal;font-weight:800;font-size:15px;white-space:nowrap}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px}
+.sec h3{font-size:20px}
+.lnk{border:0;background:none;color:var(--red-t);font-weight:700;padding:8px 0;min-height:40px}
+.list{display:grid;gap:14px}
+.tk{--stub:78px;position:relative;display:grid;grid-template-columns:var(--stub) minmax(0,1fr);width:100%;padding:0;border:0;border-radius:18px;background:var(--card);text-align:left;box-shadow:var(--sh)}
+.tk::before,.tk::after{content:"";position:absolute;left:calc(var(--stub) - 9px);width:18px;height:18px;border-radius:50%;background:var(--paper)}
+.tk::before{top:-9px}.tk::after{bottom:-9px}
+.stub{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 4px;border-right:2px dashed var(--line);border-radius:18px 0 0 18px;text-align:center}
+.stub b{font-weight:800;font-size:28px;line-height:1}
+.stub span{font-size:13px;color:var(--gr)}
+.stub small{margin-top:8px;font-weight:700;font-size:14px}
+.tk.hot .stub{background:var(--red);color:#fff;border-right-color:rgba(255,255,255,.5)}
+.tk.hot .stub span{color:#fff;opacity:.85}
+.tm{padding:14px 16px}
+.cat{font-size:12px;font-weight:700;color:var(--red-t)}
+.tk h3,.card h3{font-size:18px;margin:3px 0 2px}
+.tm p{margin:0;color:var(--gr);font-size:14px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.meta span{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--chip);white-space:nowrap}
+.meta .own{background:var(--amber);color:#14182B;font-weight:700}
+.code{font-weight:800;letter-spacing:.06em;color:var(--red-t)}
+.demo{margin:12px 0 0;font-size:13px;color:var(--gr)}
+.stamp{margin:24px 0 0;padding:18px;border-radius:18px;background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px}
+.stamp b{font-size:40px;font-weight:800;color:var(--amber);line-height:1}
+.stamp span{font-size:15px;line-height:1.3}
+.contr{position:relative;margin:18px 6px 0;padding:12px 44px 12px 14px;border-radius:12px;background:var(--amber);color:#14182B;transform:rotate(-1.2deg);box-shadow:var(--sh)}
+.contr small{font-size:11px;font-weight:700;opacity:.7}
+.contr p{margin:2px 0 0;font-weight:500;font-size:14px;line-height:1.35}
+.contr::after{content:"★";position:absolute;right:0;top:0;bottom:0;width:36px;display:grid;place-items:center;border-left:2px dashed rgba(20,24,43,.35)}
+.form{display:grid;gap:16px;padding-bottom:8px}
+.hint{margin:0;color:var(--gr)}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend,.fld>span,.lbl{font-size:14px;font-weight:700;margin-bottom:6px;padding:0}
+.fld{display:grid}.fld i{font-style:normal;font-weight:400;color:var(--gr)}
+input:not([type=radio]):not([type=checkbox]),select,textarea{width:100%;min-height:50px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:16px Onest,system-ui,sans-serif;appearance:none}
+textarea{resize:vertical;min-height:72px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg input,.chips input{position:absolute;opacity:0;pointer-events:none}
+.seg label,.chips label{position:relative}
+.seg span,.chips span{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:99px;background:var(--chip);font-weight:500;font-size:15px}
+.seg input:checked+span,.chips input:checked+span{background:var(--ink);color:var(--paper)}
+.seg input:focus-visible+span,.chips input:focus-visible+span{outline:3px solid var(--amber)}
+.photo{display:block;border:2px dashed var(--line);border-radius:18px;background:var(--card);cursor:pointer;overflow:hidden}
+.ph-in{display:grid;justify-items:center;text-align:center;gap:4px;padding:22px 16px}
+.ph-in svg{width:30px;height:30px;color:var(--red)}
+.ph-in small{color:var(--gr);font-size:13px}
+.photo img{display:block;width:100%;max-height:220px;object-fit:cover}
+.check,.tgl{display:flex;gap:12px;align-items:flex-start;font-size:15px;cursor:pointer}
+.check input,.tgl input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--red);flex:none}
+.err{margin:0;min-height:0;color:var(--red-t);font-weight:700;font-size:14px}
+.err:empty{display:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:0 18px;border:0;border-radius:16px;font-weight:800;font-size:17px}
+.btn.red{background:var(--red);color:#fff}.btn.ink{background:var(--navy);color:#fff}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);font-weight:700;font-size:15px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btns{display:grid;gap:10px;margin-top:18px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.empty{padding:28px 18px;border-radius:18px;background:var(--card);text-align:center;color:var(--gr)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.done{text-align:center;padding:24px 4px 0}
+.done svg{width:150px;height:120px}
+.done h2{font-size:28px;margin:10px 0 8px}
+.done p{color:var(--gr);margin:0 auto;max-width:36ch}
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0;text-align:left}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:10px 0;position:relative}
+.steps li::before{content:"";width:28px;height:28px;border-radius:50%;background:var(--chip);display:block}
+.steps li.y::before{background:var(--red)}
+.steps li.n::before{background:var(--amber)}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:13px;top:40px;bottom:-8px;width:2px;background:var(--line)}
+.steps b{display:block}.steps span{color:var(--gr);font-size:14px}
+.card{padding:16px;border-radius:18px;background:var(--card);box-shadow:var(--sh)}
+.card p{margin:0;color:var(--gr);font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--chip)}
+.pill.review{background:var(--amber);color:#14182B}.pill.pool{background:var(--red-soft);color:var(--red-t)}
+.pill.taken{background:var(--navy);color:#fff}.pill.rejected{background:var(--chip);color:var(--gr)}
+.prog{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 8px}
+.prog i{height:6px;border-radius:9px;background:var(--line)}.prog i.y{background:var(--red)}
+.prog-l{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:12px;color:var(--gr)}
+.thx{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--red-soft);color:var(--ink);font-size:14px}
+.swt{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:var(--chip);margin-bottom:16px}
+.swt button{min-height:42px;border:0;border-radius:12px;background:transparent;font-weight:700}
+.swt button.on{background:var(--card);box-shadow:var(--sh)}
+.promo{position:relative;border-radius:24px;background:var(--red);color:#fff;box-shadow:var(--sh);overflow:hidden}
+.pr-top{padding:22px 20px 20px}
+.pr-top .cat{color:#fff;opacity:.8}
+.pr-top h2{font-size:30px;margin:4px 0 6px}
+.pr-top p{margin:0;opacity:.9}
+.perf{position:relative;border-top:2px dashed rgba(255,255,255,.55);margin:0 18px}
+.perf::before,.perf::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--paper)}
+.perf::before{left:-30px}.perf::after{right:-30px}
+.pr-code{padding:18px 20px 22px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pr-code small{display:block;font-size:13px;opacity:.85}
+.pr-code b{font-size:clamp(30px,9vw,40px);letter-spacing:.08em;font-weight:800;white-space:nowrap}
+.pr-code button{border:0;background:#fff;color:#B8321C;font-weight:800;border-radius:12px;min-height:44px;padding:0 16px}
+.until{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--card);font-weight:700;box-shadow:var(--sh)}
+.until span{font-weight:400;color:var(--gr)}
+.set{display:grid;gap:12px}
+.set .card{display:grid;gap:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.about{color:var(--gr);font-size:14px;margin:18px 2px 0}
+.mod-ph{width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin-top:10px}
+.rb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rb .btn{min-height:46px;font-size:15px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs div{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:560px}
+.tabs button{display:grid;justify-items:center;gap:2px;min-height:52px;border:0;background:none;color:var(--gr);font-size:12px;font-weight:500}
+.tabs svg{width:24px;height:24px}
+.tabs button.on{color:var(--red-t);font-weight:700}
+#sheet{position:fixed;inset:0;z-index:10}
+#sheet[hidden]{display:none}
+.sh-bg{position:absolute;inset:0;background:rgba(10,12,24,.5);opacity:0;transition:opacity .2s}
+.sh{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:88vh;overflow:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease}
+#sheet.open .sh-bg{opacity:1}#sheet.open .sh{transform:none}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.sh h2{font-size:26px;margin:4px 0 6px}
+.dl{display:grid;gap:8px;margin:14px 0}
+.dl div{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card)}
+.dl span{color:var(--gr)}.dl b{text-align:right}
+.quote{margin:0 0 14px;padding:12px 14px;border-left:4px solid var(--amber);background:var(--card);border-radius:0 14px 14px 0;font-size:15px}
+.note{font-size:14px;color:var(--gr);margin:0}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:20;max-width:calc(100% - 32px);padding:12px 18px;border-radius:14px;background:#14182B;color:#fff;font-size:15px;font-weight:500;opacity:0;pointer-events:none;transition:.2s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.sh,.sh-bg,#toast{transition:none}}
+@media (max-width:360px){.acts{grid-template-columns:1fr}.act{min-height:112px}.hero{grid-template-columns:1fr 72px}.hero svg{width:72px;height:72px}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<nav class="tabs" id="tabs" aria-label="Разделы"></nav>
+<div id="sheet" hidden></div>
+<div id="toast" role="status"></div>
+<script>
+{
+/* ---------- Telegram ---------- */
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTG = !!(tg && tg.initData);
+const tgUser = () => (inTG && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+const hap = (k) => { try { if (!inTG) return; k === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred('light'); } catch (e) {} };
+
+/* ---------- утилиты ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const WD = ['вс','пн','вт','ср','чт','пт','сб'];
+const pad = n => String(n).padStart(2, '0');
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+const isoDate = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const pl = (n, f) => { const a = n % 10, b = n % 100; return f[(a === 1 && b !== 11) ? 0 : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 1 : 2]; };
+function rel(iso) {
+  const d = new Date(iso), t = new Date(), tm = new Date(); tm.setDate(t.getDate() + 1);
+  if (sameDay(d, t)) return 'Сегодня';
+  if (sameDay(d, tm)) return 'Завтра';
+  return WD[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()];
+}
+const whenTxt = iso => rel(iso) + ' в ' + hm(new Date(iso));
+const CATS = ['Театр', 'Музей', 'Концерт'];
+const CITIES = ['Москва', 'Петербург'];
+
+/* ---------- демо-данные (заменить на API бота) ---------- */
+function inH(h) { const d = new Date(Date.now() + h * 36e5); d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0); return d.toISOString(); }
+function day(n, h, m) { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, m || 0, 0, 0); return d.toISOString(); }
+function toSat() { return (6 - new Date().getDay() + 7) % 7 || 7; }
+const POOL = () => [
+  {id:'m1',city:'Москва',cat:'Театр',title:'Вишнёвый сад',venue:'МХТ имени Чехова',at:inH(3),seats:2,place:'Партер, ряд 7',note:'Сорвалась поездка — пусть место не пустует'},
+  {id:'m2',city:'Москва',cat:'Музей',title:'Новая Третьяковка',venue:'Крымский Вал, 10',at:day(1,12),seats:1,place:'Входной билет',note:'Билет на сеанс, вернуть уже нельзя'},
+  {id:'m3',city:'Москва',cat:'Театр',title:'Ревизор',venue:'Театр Вахтангова',at:day(1,19),seats:1,place:'Амфитеатр, ряд 3'},
+  {id:'m4',city:'Москва',cat:'Концерт',title:'Времена года',venue:'Зарядье, малый зал',at:day(toSat(),18,30),seats:2,place:'Ряд 12',note:'Заболел ребёнок, идти не сможем'},
+  {id:'m5',city:'Москва',cat:'Театр',title:'Гроза',venue:'Театр Маяковского',at:day(toSat()+1,19),seats:1,place:'Бельэтаж, ряд 2'},
+  {id:'p1',city:'Петербург',cat:'Театр',title:'Жизель',venue:'Мариинский театр',at:inH(4),seats:1,place:'Ярус 3, ложа 12'},
+  {id:'p2',city:'Петербург',cat:'Музей',title:'Главный штаб',venue:'Эрмитаж',at:day(1,11),seats:2,place:'Входной билет'},
+  {id:'p3',city:'Петербург',cat:'Театр',title:'Три сестры',venue:'БДТ имени Товстоногова',at:day(toSat(),19),seats:1,place:'Партер, ряд 9',note:'Командировка, билет именной — переоформим'}
+].map(t => Object.assign(t, {status:'pool', own:false}));
+
+const KEY = 'lishniy-bilet-v1';
+const fresh = () => ({seed:new Date().toDateString(), city:'Москва', prefs:null, pool:POOL(), mine:[], going:[], gifted:128});
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.pool) {
+      if (s.seed !== new Date().toDateString()) {
+        s.pool = POOL(); s.seed = new Date().toDateString();
+        s.going = s.going.filter(g => new Date(g.at).getTime() + 3 * 36e5 > Date.now());
+        s.going.forEach(g => { const t = s.pool.find(x => x.id === g.id); if (t) t.status = 'taken'; });
+      }
+      return s;
+    }
+  } catch (e) {}
+  return fresh();
+}
+let S = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const photos = {}; // фото билетов только в памяти сессии
+let photoURL = '';
+
+const find = id => S.pool.concat(S.mine).find(t => t.id === id);
+const feed = () => S.pool.concat(S.mine.filter(t => t.status === 'pool'))
+  .filter(t => t.city === S.city && t.status === 'pool' && new Date(t.at) > new Date())
+  .sort((a, b) => new Date(a.at) - new Date(b.at));
+const activeGoing = () => S.going.filter(g => new Date(g.at).getTime() + 3 * 36e5 > Date.now());
+const genCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = 'LB-'; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
+
+/* ---------- иконки ---------- */
+const sv = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+const I = {
+  home: sv('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'),
+  up: sv('<path d="M3 8a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 000-4z"/><path d="M12 15V9m-3 3l3-3 3 3"/>'),
+  down: sv('<path d="M3 8a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 000-4z"/><path d="M12 9v6m-3-3l3 3 3-3"/>'),
+  list: sv('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
+  user: sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+  back: sv('<path d="M15 5l-7 7 7 7"/>'),
+  pin: sv('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  cam: sv('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')
+};
+const logo = '<svg viewBox="0 0 30 22" aria-hidden="true"><path fill="#CF3A22" d="M3 0h24a3 3 0 013 3v5a3 3 0 000 6v5a3 3 0 01-3 3H3a3 3 0 01-3-3v-5a3 3 0 000-6V3a3 3 0 013-3z"/><path stroke="#fff" stroke-width="2" stroke-linecap="round" d="M7 8h10M7 12h7"/><path stroke="#fff" stroke-width="1.5" stroke-dasharray="2 2" d="M22 3v16"/></svg>';
+const bigTicket = (w) => '<svg viewBox="0 0 150 120" aria-hidden="true" style="width:' + w + 'px"><path fill="#F2B33D" d="M20 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM132 86l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/><g transform="rotate(-12 75 62)"><path fill="#CF3A22" d="M30 32h90a8 8 0 018 8v12a10 10 0 000 20v12a8 8 0 01-8 8H30a8 8 0 01-8-8V72a10 10 0 000-20V40a8 8 0 018-8z"/><path stroke="#fff" stroke-width="7" stroke-linecap="round" d="M40 52h44"/><path stroke="#fff" stroke-opacity=".6" stroke-width="7" stroke-linecap="round" d="M40 66h30M40 79h22"/><path stroke="#fff" stroke-width="2.5" stroke-dasharray="4 5" d="M100 36v56"/></g></svg>';
+
+/* ---------- навигация ---------- */
+const ROOTS = ['home', 'give', 'take', 'mine'];
+let cur = {v:'home', p:{}}, stack = [];
+let F = {cat:'Всё', when:'Когда угодно'}, mtab = null;
+function go(v, p, opt) {
+  if (ROOTS.includes(v) || (opt && opt.root)) stack = []; else stack.push(cur);
+  cur = {v:v, p:p || {}}; render(true);
+}
+function back() { if (!$('#sheet').hidden) return closeSheet(); if (!stack.length) return go('home'); cur = stack.pop(); render(true); }
+function head(t) { return '<header class="top">' + (stack.length && !inTG ? '<button class="ib" data-act="back" aria-label="Назад">' + I.back + '</button>' : '') + '<h1 class="ttl">' + t + '</h1></header>'; }
+
+/* ---------- карточка билета ---------- */
+function card(t, extra) {
+  const d = new Date(t.at), hot = sameDay(d, new Date());
+  return '<button class="tk' + (hot ? ' hot' : '') + '" data-act="open" data-id="' + esc(t.id) + '">' +
+    '<div class="stub"><b>' + d.getDate() + '</b><span>' + (hot ? 'сегодня' : MON[d.getMonth()] + ', ' + WD[d.getDay()]) + '</span><small>' + hm(d) + '</small></div>' +
+    '<div class="tm"><span class="cat">' + esc(t.cat) + '</span><h3>' + esc(t.title) + '</h3><p>' + esc(t.venue) + '</p>' +
+    '<div class="meta"><span>' + t.seats + ' ' + pl(t.seats, ['место','места','мест']) + '</span>' + (t.place ? '<span>' + esc(t.place) + '</span>' : '') + (t.own ? '<span class="own">ваш билет</span>' : '') + (extra || '') + '</div></div></button>';
+}
+const empty = (b, s) => '<div class="empty"><b>' + b + '</b>' + s + '</div>';
+
+/* ---------- экраны ---------- */
+const V = {};
+V.home = () => {
+  const u = tgUser(), a = activeGoing()[0], list = feed().slice(0, 3);
+  return '<header class="top"><div class="logo">' + logo + 'Лишний билет</div>' +
+    '<button class="chip city" data-act="city" aria-label="Сменить город">' + I.pin + esc(S.city) + '</button>' +
+    '<button class="ib" data-act="go" data-to="profile" aria-label="Профиль">' + I.user + '</button></header>' +
+    '<section class="hero"><div><p class="hi">' + (u ? 'Привет, ' + esc(u.first_name) + '!' : 'Привет!') + '</p>' +
+    '<h2>Твой билет может подарить кому-то <em>вечер</em></h2></div>' + bigTicket(104) +
+    '<p class="lead">Отдай билет, который сгорает, или забери, если хочешь пойти, но не можешь себе позволить.</p></section>' +
+    (a ? '<button class="going" data-act="promo" data-id="' + esc(a.id) + '"><div><b>' + esc(a.title) + '</b><span>' + whenTxt(a.at) + '</span></div><i>Промокод →</i></button>' : '') +
+    '<div class="acts"><button class="act red" data-act="go" data-to="give"><span class="k">/отдать</span><b>Отдать билет</b><small>Фото билета — за минуту</small></button>' +
+    '<button class="act ink" data-act="go" data-to="take"><span class="k">/забрать</span><b>Забрать билет</b><small>Без справок и анкет</small></button></div>' +
+    '<div class="sec"><h3>Сейчас в пуле</h3><button class="lnk" data-act="go" data-to="take">Все билеты</button></div>' +
+    '<div class="list">' + (list.length ? list.map(t => card(t)).join('') : empty('Пока пусто', 'Билеты появляются ближе к выходным.')) + '</div>' +
+    '<p class="demo">Демо-данные: билеты и площадки для примера.</p>' +
+    '<div class="stamp"><b>' + S.gifted + '</b><span>' + pl(S.gifted, ['вечер','вечера','вечеров']) + ' уже не пропали — места не остались пустыми</span></div>' +
+    '<aside class="contr"><small>Контрамарка</small><p>Только не перекупу: промокод одноразовый и выдаётся одному зрителю.</p></aside>';
+};
+
+V.give = () => head('Отдать билет') +
+  '<form id="give" class="form" novalidate><p class="hint">Билет не сгорит: мы проверим его и найдём того, кто давно хотел пойти. Бесплатно для обоих. Город: <b>' + esc(S.city) + '</b>.</p>' +
+  '<fieldset><legend>Что за событие</legend><div class="seg">' + CATS.map((c, i) => '<label><input type="radio" name="cat" value="' + c + '"' + (i ? '' : ' checked') + '><span>' + c + '</span></label>').join('') + '</div></fieldset>' +
+  '<label class="fld"><span>Название</span><input name="title" maxlength="80" placeholder="Например, «Вишнёвый сад»" autocomplete="off"></label>' +
+  '<label class="fld"><span>Площадка</span><input name="venue" maxlength="80" placeholder="Театр, музей или зал" autocomplete="off"></label>' +
+  '<div class="row2"><label class="fld"><span>Дата</span><input type="date" name="date" min="' + isoDate(new Date()) + '"></label><label class="fld"><span>Начало</span><input type="time" name="time"></label></div>' +
+  '<div class="row2"><label class="fld"><span>Сколько мест</span><select name="seats"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><label class="fld"><span>Ряд и место</span><input name="place" maxlength="40" placeholder="Партер, ряд 7"></label></div>' +
+  '<label class="photo" id="photoBox">' + (photoURL ? '<img src="' + photoURL + '" alt="Фото билета">' : '<span class="ph-in">' + I.cam + '<b>Добавить фото билета</b><small>Электронный или бумажный — главное, чтобы были видны QR-код или номер</small></span>') + '<input type="file" id="photo" accept="image/*" hidden></label>' +
+  '<fieldset><legend>Кому отдать</legend><div class="seg"><label><input type="radio" name="to" value="pool" checked><span>В общий пул</span></label><label><input type="radio" name="to" value="person"><span>Конкретному человеку</span></label></div>' +
+  '<label class="fld" id="toUser" hidden><span>Ник в Telegram</span><input name="user" maxlength="33" placeholder="@username" autocomplete="off"></label></fieldset>' +
+  '<label class="fld"><span>Пара слов зрителю <i>— по желанию</i></span><textarea name="note" rows="2" maxlength="140" placeholder="Сорвалась поездка — пусть место не пустует"></textarea></label>' +
+  '<label class="check"><input type="checkbox" name="free"><span>Отдаю бесплатно и понимаю, что билет нельзя перепродать</span></label>' +
+  '<p class="err" id="err" role="alert"></p><button class="btn red" type="submit">Отдать билет</button></form>';
+
+V.given = () => '<div class="done">' + bigTicket(150) + '<h2>Билет на проверке</h2><p>Проверим билет вручную, обычно в течение 30 минут. Напишем в Telegram, когда найдём зрителя, и расскажем, кто пошёл.</p>' +
+  '<ol class="steps"><li class="y"><div><b>Проверка</b><span>смотрим билет вручную</span></div></li><li><div><b>В пуле</b><span>предлагаем тем, кто рядом и хотел пойти</span></div></li><li><div><b>«Кто пошёл»</b><span>вы узнаете, что вечер не пропал</span></div></li></ol>' +
+  '<div class="btns"><button class="btn ink" data-act="go" data-to="mine" data-tab="give">Мои билеты</button><button class="btn ghost" data-act="go" data-to="home">На главную</button></div></div>';
+
+V.take = () => {
+  if (!S.prefs) return head('Забрать билет') +
+    '<form id="prefs" class="form"><h2 style="font-size:26px">Куда хочется сходить?</h2><p class="hint">Без справок о доходах и анкет. Отметьте, что интересно, — пришлём уведомление, когда рядом появится билет.</p>' +
+    '<fieldset><legend>Интересы</legend><div class="chips seg">' + CATS.map(c => '<label><input type="checkbox" name="cats" value="' + c + '" checked><span>' + c + '</span></label>').join('') + '</div></fieldset>' +
+    '<fieldset><legend>Когда удобно</legend><div class="seg">' + ['Будни вечером', 'Выходные', 'Когда угодно'].map((c, i) => '<label><input type="radio" name="days" value="' + c + '"' + (i === 2 ? ' checked' : '') + '><span>' + c + '</span></label>').join('') + '</div></fieldset>' +
+    '<label class="tgl"><input type="checkbox" name="notify" checked><span>Присылать уведомления о новых билетах в ' + (S.city === 'Москва' ? 'Москве' : 'Петербурге') + '</span></label>' +
+    '<button class="btn ink" type="submit">Показать билеты</button></form>';
+  const now = new Date(), tm = new Date(); tm.setDate(now.getDate() + 1);
+  const items = feed().filter(t => F.cat === 'Всё' || t.cat === F.cat).filter(t => {
+    const d = new Date(t.at);
+    if (F.when === 'Сегодня') return sameDay(d, now);
+    if (F.when === 'Завтра') return sameDay(d, tm);
+    if (F.when === 'Выходные') return (d.getDay() === 0 || d.getDay() === 6) && d - now < 8 * 864e5;
+    return true;
+  });
+  const chips = (arr, key) => '<div class="filters">' + arr.map(c => '<button class="chip' + (F[key] === c ? ' on' : '') + '" data-act="f" data-k="' + key + '" data-v="' + c + '">' + c + '</button>').join('') + '</div>';
+  return head('Забрать билет') + chips(['Всё'].concat(CATS), 'cat') + chips(['Когда угодно', 'Сегодня', 'Завтра', 'Выходные'], 'when') +
+    '<div class="list">' + (items.length ? items.map(t => card(t)).join('') : empty('Под фильтр пока ничего', 'Уведомления включены — напишем, как только появится билет.')) + '</div>' +
+    '<p class="demo">Демо-данные: билеты и площадки для примера.</p>';
+};
+
+V.mine = () => {
+  const g = activeGoing(), m = S.mine;
+  const tab = mtab || (g.length ? 'go' : 'give');
+  const steps = t => { const n = {review:1, pool:2, taken:3}[t.status] || 0;
+    return '<div class="prog">' + [1,2,3].map(i => '<i class="' + (i <= n ? 'y' : '') + '"></i>').join('') + '</div><div class="prog-l"><span>Проверка</span><span>' + (t.to === 'pool' ? 'Ищем зрителя' : 'Отправляем') + '</span><span>Кто пошёл</span></div>'; };
+  const lbl = {review:'На проверке', pool:'Ищем зрителя', taken:'Билет забрали', rejected:'Не прошёл проверку'};
+  const give = m.length ? m.map(t => '<article class="card"><div class="row"><span class="pill ' + t.status + '">' + lbl[t.status] + '</span><span class="note">' + whenTxt(t.at) + '</span></div>' +
+    '<h3>' + esc(t.title) + '</h3><p>' + esc(t.venue) + (t.to !== 'pool' ? ' · для ' + esc(t.to) : '') + '</p>' + (t.status === 'rejected' ? '' : steps(t)) +
+    (t.status === 'taken' ? '<div class="thx">Вечер не пропал: билет забрали, место не будет пустым. После спектакля пришлём, как всё прошло.</div>' : '') +
+    (t.status === 'rejected' ? '<div class="thx">Не получилось разобрать номер на фото. Попробуйте отправить билет ещё раз.</div>' : '') + '</article>').join('')
+    : empty('Вы пока ничего не отдавали', 'Если планы сорвутся — отдайте билет за минуту, он подарит кому-то вечер.');
+  const going = g.length ? g.map(x => card(x, '<span class="code">' + esc(x.code) + '</span>').replace('data-act="open"', 'data-act="promo"')).join('')
+    : empty('Пока нет билетов', 'Загляните в пул — там билеты на ближайшие вечера.');
+  return head('Мои билеты') + '<div class="swt" role="tablist"><button role="tab" class="' + (tab === 'go' ? 'on' : '') + '" data-act="mtab" data-v="go">Иду · ' + g.length + '</button><button role="tab" class="' + (tab === 'give' ? 'on' : '') + '" data-act="mtab" data-v="give">Отдаю · ' + m.length + '</button></div>' +
+    '<div class="list">' + (tab === 'go' ? going : give) + '</div>' + (tab === 'go' && !g.length ? '<div class="btns"><button class="btn ink" data-act="go" data-to="take">Смотреть билеты</button></div>' : '');
+};
+
+V.promo = p => {
+  const g = S.going.find(x => x.id === p.id);
+  if (!g) return head('Ваш билет') + empty('Билета больше нет', 'Возможно, вы вернули его в пул.');
+  return head('Ваш билет') + '<div class="promo"><div class="pr-top"><span class="cat">' + esc(g.cat) + '</span><h2>' + esc(g.title) + '</h2><p>' + esc(g.venue) + (g.place ? ' · ' + esc(g.place) : '') + '</p><p>' + g.seats + ' ' + pl(g.seats, ['место','места','мест']) + '</p></div>' +
+    '<div class="perf"></div><div class="pr-code"><div><small>Промокод</small><b>' + esc(g.code) + '</b></div><button data-act="copy" data-v="' + esc(g.code) + '">Скопировать</button></div></div>' +
+    '<p class="until">' + whenTxt(g.at) + ' <span>— промокод действует до начала</span></p>' +
+    '<ol class="steps"><li class="n"><div><b>Назовите промокод в кассе</b><span>или покажите этот экран на входе</span></div></li><li class="n"><div><b>Он одноразовый</b><span>и выдан только вам — передать или продать его нельзя</span></div></li><li class="n"><div><b>Расскажите, как прошёл вечер</b><span>донору будет приятно узнать, что место не пустовало</span></div></li></ol>' +
+    '<div class="btns"><button class="btn ghost" data-act="retAsk" data-id="' + esc(g.id) + '">Планы поменялись — вернуть в пул</button></div>';
+};
+
+V.profile = () => {
+  const p = S.prefs || {cats:CATS.slice(), notify:true, days:'Когда угодно'};
+  return head('Профиль') + '<div class="set"><div class="card"><span class="lbl">Город</span><div class="seg">' + CITIES.map(c => '<label><input type="radio" name="pcity" value="' + c + '"' + (S.city === c ? ' checked' : '') + '><span>' + c + '</span></label>').join('') + '</div></div>' +
+    '<div class="card"><span class="lbl">Интересы</span><div class="chips seg">' + CATS.map(c => '<label><input type="checkbox" name="pcat" value="' + c + '"' + (p.cats.includes(c) ? ' checked' : '') + '><span>' + c + '</span></label>').join('') + '</div>' +
+    '<label class="tgl"><input type="checkbox" id="pnot"' + (p.notify ? ' checked' : '') + '><span>Уведомления о билетах рядом</span></label></div>' +
+    '<div class="card"><div class="row"><div><b>Режим проверки</b><p>Демо: одобрить билеты, как это делает команда</p></div><button class="chip" data-act="go" data-to="mod">Открыть</button></div></div>' +
+    '<button class="btn ghost" data-act="reset">Сбросить демо-данные</button></div>' +
+    '<p class="about">«Лишний билет» передаёт неиспользованные билеты в театры и музеи тем, кто не может их себе позволить. Получатель — гость, а не проситель: без справок и унижения.</p>';
+};
+
+V.mod = () => {
+  const r = S.mine.filter(t => t.status === 'review'), pool = S.mine.filter(t => t.status === 'pool');
+  const it = (t, btns) => '<article class="card"><span class="pill ' + t.status + '">' + (t.status === 'review' ? 'На проверке' : 'В пуле') + '</span><h3>' + esc(t.title) + '</h3><p>' + esc(t.venue) + ' · ' + whenTxt(t.at) + (t.to !== 'pool' ? ' · для ' + esc(t.to) : '') + '</p>' +
+    (photos[t.id] ? '<img class="mod-ph" src="' + photos[t.id] + '" alt="Фото билета">' : '') + '<div class="rb">' + btns + '</div></article>';
+  return head('Проверка билетов') + '<p class="hint" style="margin:0 0 14px">Здесь команда смотрит фото и выпускает билет в пул. В демо можно пройти весь путь сами.</p><div class="list">' +
+    (r.length || pool.length ? r.map(t => it(t, '<button class="btn red" data-act="approve" data-id="' + esc(t.id) + '">Одобрить</button><button class="btn ghost" data-act="reject" data-id="' + esc(t.id) + '">Отклонить</button>')).join('') +
+      pool.map(t => it(t, '<button class="btn ink" data-act="taken" data-id="' + esc(t.id) + '" style="grid-column:1/-1">Отметить: билет забрали</button>')).join('')
+      : empty('Очередь пуста', 'Отдайте билет во вкладке «Отдать», и он появится здесь.')) + '</div>';
+};
+
+/* ---------- шторка с деталями ---------- */
+function sheet(html) { const s = $('#sheet'); s.innerHTML = '<div class="sh-bg" data-act="close"></div><div class="sh" role="dialog" aria-modal="true"><div class="grab"></div>' + html + '</div>'; s.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('open'))); syncBack(); }
+function closeSheet() { const s = $('#sheet'); s.classList.remove('open'); setTimeout(() => { s.hidden = true; s.innerHTML = ''; syncBack(); }, 220); }
+function openTicket(id) {
+  const t = find(id); if (!t) return;
+  const busy = activeGoing().length > 0;
+  sheet('<span class="cat">' + esc(t.cat) + '</span><h2>' + esc(t.title) + '</h2><p class="note">' + esc(t.venue) + ', ' + esc(t.city) + '</p>' +
+    '<div class="dl"><div><span>Когда</span><b>' + whenTxt(t.at) + '</b></div><div><span>Места</span><b>' + t.seats + ' · ' + esc(t.place || 'по билету') + '</b></div></div>' +
+    (t.note ? '<p class="quote">«' + esc(t.note) + '» — от донора</p>' : '') +
+    '<p class="note">Промокод будет одноразовым и только для вас. Если планы поменяются — верните билет в пул, чтобы место не пустовало.</p><div class="btns">' +
+    (t.own ? '<button class="btn ghost" disabled>Это ваш билет</button>' : busy ? '<button class="btn ink" disabled>Забрать билет</button><p class="note" style="text-align:center">Сначала сходите или верните текущий билет — так билетов хватит всем.</p>' : '<button class="btn red" data-act="takeIt" data-id="' + esc(t.id) + '">Забрать билет</button>') + '</div>');
+}
+
+/* ---------- рендер ---------- */
+const TABS = [['home','Главная',I.home],['give','Отдать',I.up],['take','Забрать',I.down],['mine','Мои',I.list]];
+function render(top) {
+  $('#app').innerHTML = (V[cur.v] || V.home)(cur.p);
+  const root = ROOTS.includes(cur.v) ? cur.v : (stack.find(x => ROOTS.includes(x.v)) || {}).v;
+  $('#tabs').innerHTML = '<div>' + TABS.map(t => '<button class="' + (t[0] === root ? 'on' : '') + '" data-act="go" data-to="' + t[0] + '"' + (t[0] === root ? ' aria-current="page"' : '') + '>' + t[2] + t[1] + '</button>').join('') + '</div>';
+  if (top) window.scrollTo(0, 0);
+  syncBack();
+}
+function syncBack() { if (!inTG) return; try { (stack.length || !$('#sheet').hidden) ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {} }
+let tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+
+/* ---------- действия ---------- */
+const A = {
+  back: back, close: closeSheet,
+  go: el => { if (el.dataset.tab) mtab = el.dataset.tab; else if (el.dataset.to === 'mine') mtab = null; hap(); go(el.dataset.to); },
+  city: () => { S.city = S.city === 'Москва' ? 'Петербург' : 'Москва'; save(); hap(); render(); toast('Город: ' + S.city); },
+  open: el => { hap(); openTicket(el.dataset.id); },
+  promo: el => go('promo', {id:el.dataset.id}),
+  f: el => { F[el.dataset.k] = el.dataset.v; render(); },
+  mtab: el => { mtab = el.dataset.v; render(); },
+  takeIt: el => {
+    const t = find(el.dataset.id); if (!t || t.status !== 'pool') return;
+    t.status = 'taken';
+    S.going.unshift({id:t.id, code:genCode(), title:t.title, venue:t.venue, place:t.place, at:t.at, seats:t.seats, cat:t.cat, city:t.city});
+    S.gifted++; save(); hap('ok'); closeSheet(); mtab = 'go'; go('promo', {id:t.id});
+  },
+  copy: el => { const v = el.dataset.v; try { navigator.clipboard.writeText(v).then(() => toast('Промокод скопирован'), () => toast('Промокод: ' + v)); } catch (e) { toast('Промокод: ' + v); } },
+  retAsk: el => sheet('<h2>Вернуть билет в пул?</h2><p class="note">Промокод перестанет работать, а билет сразу предложим другому зрителю. Спасибо, что не даёте месту пустовать.</p><div class="btns"><button class="btn red" data-act="ret" data-id="' + esc(el.dataset.id) + '">Вернуть в пул</button><button class="btn ghost" data-act="close">Я пойду</button></div>'),
+  ret: el => {
+    const id = el.dataset.id, t = find(id); if (t) t.status = 'pool';
+    S.going = S.going.filter(g => g.id !== id); S.gifted = Math.max(0, S.gifted - 1); save(); closeSheet(); toast('Билет вернулся в пул'); go('take');
+  },
+  approve: el => { const t = find(el.dataset.id); if (!t) return; t.status = t.to === 'pool' ? 'pool' : 'taken'; if (t.status === 'taken') S.gifted++; save(); hap('ok'); render(); toast(t.status === 'pool' ? 'Билет в пуле' : 'Билет отправлен ' + t.to); },
+  reject: el => { const t = find(el.dataset.id); if (!t) return; t.status = 'rejected'; save(); render(); },
+  taken: el => { const t = find(el.dataset.id); if (!t) return; t.status = 'taken'; S.gifted++; save(); hap('ok'); render(); toast('Донор получит «кто пошёл»'); },
+  reset: () => sheet('<h2>Сбросить демо-данные?</h2><p class="note">Удалятся ваши отданные и взятые билеты и настройки.</p><div class="btns"><button class="btn red" data-act="resetOk">Сбросить</button><button class="btn ghost" data-act="close">Отмена</button></div>'),
+  resetOk: () => { S = fresh(); save(); photoURL = ''; mtab = null; closeSheet(); go('home'); toast('Данные сброшены'); }
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el, e); } });
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'photo' && t.files && t.files[0]) {
+    const f = t.files[0];
+    if (!/^image\//.test(f.type)) return toast('Нужна картинка');
+    const r = new FileReader();
+    r.onload = () => { photoURL = r.result; const b = $('#photoBox'); b.querySelector('.ph-in, img').outerHTML = '<img src="' + photoURL + '" alt="Фото билета">'; };
+    r.readAsDataURL(f);
+  }
+  if (t.name === 'to') $('#toUser').hidden = t.value !== 'person';
+  if (t.name === 'pcity') { S.city = t.value; save(); toast('Город: ' + S.city); }
+  if (t.name === 'pcat' || t.id === 'pnot') {
+    const cats = Array.from(document.querySelectorAll('input[name=pcat]:checked')).map(x => x.value);
+    S.prefs = Object.assign(S.prefs || {days:'Когда угодно'}, {cats:cats, notify:$('#pnot').checked}); save();
+  }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'prefs') {
+    const fd = new FormData(f);
+    S.prefs = {cats:fd.getAll('cats'), days:fd.get('days'), notify:!!fd.get('notify')}; save(); hap('ok'); render(true); return;
+  }
+  if (f.id !== 'give') return;
+  const fd = new FormData(f), d = {}; fd.forEach((v, k) => { d[k] = typeof v === 'string' ? v.trim() : v; });
+  const err = m => { $('#err').textContent = m; hap(); };
+  if (!d.title) return err('Напишите, что за событие');
+  if (!d.venue) return err('Укажите площадку');
+  if (!d.date || !d.time) return err('Укажите дату и время начала');
+  const at = new Date(d.date + 'T' + d.time);
+  if (isNaN(at) || at < new Date()) return err('Это время уже прошло — проверьте дату');
+  if (!photoURL) return err('Добавьте фото билета — без него не сможем проверить');
+  let to = 'pool';
+  if (d.to === 'person') { const u = (d.user || '').replace(/^@/, ''); if (!/^[A-Za-z0-9_]{5,32}$/.test(u)) return err('Проверьте ник: латиница, цифры и _, от 5 символов'); to = '@' + u; }
+  if (!d.free) return err('Подтвердите, что отдаёте билет бесплатно');
+  const id = 'u' + Date.now();
+  photos[id] = photoURL; photoURL = '';
+  S.mine.unshift({id:id, city:S.city, cat:d.cat, title:d.title, venue:d.venue, at:at.toISOString(), seats:+d.seats || 1, place:d.place, note:d.note, to:to, status:'review', own:true});
+  save(); hap('ok');
+  // TODO API: отправить заявку боту (tg.sendData или POST на сервер с initData для проверки подписи)
+  go('given', {}, {root:true});
+});
+
+/* ---------- запуск ---------- */
+function applyTheme() {
+  if (inTG && tg.colorScheme) document.documentElement.dataset.theme = tg.colorScheme;
+  if (inTG) { try { const bg = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(); tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {} }
+}
+if (inTG) { try { tg.ready(); tg.expand(); tg.BackButton.onClick(back); tg.onEvent('themeChanged', () => { applyTheme(); render(); }); } catch (e) {} }
+applyTheme();
+const sp = inTG && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+if (sp === 'give' || sp === 'take') go(sp); else render(true);
+}
+</script>
+</body>
+</html>
